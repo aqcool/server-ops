@@ -17,7 +17,7 @@ import { execRemote, testConnection, uploadRemote } from "./ssh-backend.mjs";
 import { createUpdateManager } from "./update-manager.mjs";
 
 const PICKER_URI = "ui://server-ops/picker.html";
-const VERSION = typeof __SERVER_OPS_VERSION__ === "string" ? __SERVER_OPS_VERSION__ : "0.3.1";
+const VERSION = typeof __SERVER_OPS_VERSION__ === "string" ? __SERVER_OPS_VERSION__ : "0.3.2";
 const DEFAULT_INSTALL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const resource = {

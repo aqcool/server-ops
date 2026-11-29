@@ -4,7 +4,7 @@ import {
   applyHostStyleVariables,
 } from "@modelcontextprotocol/ext-apps";
 
-const APP_VERSION = typeof __SERVER_OPS_VERSION__ === "string" ? __SERVER_OPS_VERSION__ : "0.3.1";
+const APP_VERSION = typeof __SERVER_OPS_VERSION__ === "string" ? __SERVER_OPS_VERSION__ : "0.3.2";
 
 const app = new App(
   { name: "Server Ops", version: APP_VERSION },
