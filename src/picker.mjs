@@ -281,7 +281,7 @@ function renderList() {
       const st = document.createElement("span");
       st.className = "status-dot err";
       st.textContent = t.statusFailed;
-      st.title = profile.lastConnectError;
+      st.title = formatConnectError(profile.lastConnectError, profile);
       metaLine.append(st);
     } else if (profile.lastConnectedAt) {
       const st = document.createElement("span");
@@ -648,6 +648,57 @@ async function toggleAuthorize(id, checked) {
   }
 }
 
+function formatConnectError(raw, profile) {
+  const msg = String(raw || "").trim();
+  const isZh = t === I18N.zh;
+  if (/All configured authentication methods failed/i.test(msg)) {
+    if (profile?.authType === "privateKey") {
+      return isZh
+        ? "认证失败：私钥不被服务器信任、私钥口令错误，或用户名不对"
+        : "Authentication failed: private key rejected, wrong passphrase, or wrong username";
+    }
+    return isZh
+      ? "认证失败：密码错误、用户名不对，或服务器禁用了密码登录"
+      : "Authentication failed: wrong password, wrong username, or password login is disabled";
+  }
+  if (/Connection lost before handshake|ECONNRESET/i.test(msg)) {
+    if (!profile?.bypassProxy) {
+      return isZh
+        ? "握手前连接断开：可能被代理/TUN 模式拦截，请勾选「绕过代理直连」后重试"
+        : 'Connection closed before handshake: may be intercepted by VPN/TUN; try enabling "Bypass Proxy"';
+    }
+    return isZh
+      ? "握手前连接被远端断开：请检查服务器防火墙或 SSH 服务状态"
+      : "Connection closed by remote host before handshake: check firewall or sshd status";
+  }
+  if (/Timed out|ETIMEDOUT|TimeoutError/i.test(msg)) {
+    return isZh
+      ? "连接超时：请检查主机地址、端口、防火墙，或勾选「绕过代理直连」"
+      : 'Connection timed out: check host, port, firewall, or enable "Bypass Proxy"';
+  }
+  if (/ECONNREFUSED/i.test(msg)) {
+    return isZh
+      ? "连接被拒绝：目标端口未开放或 SSH 服务未启动"
+      : "Connection refused: port is closed or SSH service is not running";
+  }
+  if (/ENOTFOUND|EAI_AGAIN/i.test(msg)) {
+    return isZh
+      ? "无法解析主机地址：请检查域名或网络"
+      : "Could not resolve hostname: check host address or network";
+  }
+  if (/Cannot parse privateKey|bad decrypt|passphrase/i.test(msg)) {
+    return isZh
+      ? "私钥解析失败：私钥格式无效或口令错误"
+      : "Failed to parse private key: invalid key format or wrong passphrase";
+  }
+  if (/ENOENT|EACCES/i.test(msg)) {
+    return isZh
+      ? "无法读取私钥文件：请检查私钥路径与文件权限"
+      : "Cannot read private key file: check path and permissions";
+  }
+  return msg || (isZh ? "未知错误" : "Unknown error");
+}
+
 async function runTest(profile) {
   if (testingId) return;
   testingId = profile.id;
@@ -660,10 +711,13 @@ async function runTest(profile) {
     if (res?.ok) {
       showBanner(t.testSuccess(profile.name, res.info || "OK"), "success");
     } else {
-      showBanner(t.testFail(profile.name, res?.error || "Unknown error"), "error");
+      showBanner(t.testFail(profile.name, formatConnectError(res?.error, profile)), "error");
     }
   } catch (err) {
-    showBanner(t.testFail(profile.name, err instanceof Error ? err.message : String(err)), "error");
+    showBanner(
+      t.testFail(profile.name, formatConnectError(err instanceof Error ? err.message : String(err), profile)),
+      "error",
+    );
   } finally {
     testingId = null;
     renderList();
